@@ -6,8 +6,8 @@ FROM opensearchproject/opensearch:${OPENSEARCH_VERSION}
 
 ARG OPENSEARCH_VERSION
 
-# The plugin must match the base image version.
+# Both plugins must match the base image version.
 RUN set -eux; \
     opensearch-plugin install --batch \
-      "https://get.infini.cloud/opensearch/analysis-ik/${OPENSEARCH_VERSION}"; \
-    opensearch-plugin list | grep -qx analysis-ik
+      "https://get.infini.cloud/opensearch/analysis-ik/${OPENSEARCH_VERSION}" \
+      "https://get.infini.cloud/opensearch/analysis-stconvert/${OPENSEARCH_VERSION}"

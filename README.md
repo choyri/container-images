@@ -8,7 +8,7 @@ GHCR.
 
 | Directory                          | Image             | What it adds                                |
 | ---------------------------------- | ----------------- | ------------------------------------------- |
-| [`opensearch-ik/`](opensearch-ik/) | `opensearch-ik`   | OpenSearch + INFINI `analysis-ik` plugin    |
+| [`opensearch-ik/`](opensearch-ik/) | `opensearch-ik`   | OpenSearch + INFINI `analysis-ik` and `analysis-stconvert` plugins |
 | [`warp/`](warp/) | `warp` | Cloudflare WARP + 3proxy HTTP / SOCKS5 proxies |
 
 ## Repository setup

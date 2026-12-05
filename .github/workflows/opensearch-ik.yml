@@ -74,11 +74,11 @@ jobs:
       # manifest annotations, not the config labels, for a multi-arch package page.
       meta-labels: |
         org.opencontainers.image.title=opensearch-ik
-        org.opencontainers.image.description=OpenSearch ${{ needs.prepare.outputs.version }} with the INFINI analysis-ik plugin preinstalled
+        org.opencontainers.image.description=OpenSearch ${{ needs.prepare.outputs.version }} with the INFINI analysis-ik and analysis-stconvert plugins preinstalled
         org.opencontainers.image.version=${{ needs.prepare.outputs.version }}
       meta-annotations: |
         org.opencontainers.image.title=opensearch-ik
-        org.opencontainers.image.description=OpenSearch ${{ needs.prepare.outputs.version }} with the INFINI analysis-ik plugin preinstalled
+        org.opencontainers.image.description=OpenSearch ${{ needs.prepare.outputs.version }} with the INFINI analysis-ik and analysis-stconvert plugins preinstalled
         org.opencontainers.image.version=${{ needs.prepare.outputs.version }}
     secrets:
       registry-auths: |
@@ -89,7 +89,7 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-  # Verifies the published image really starts and loads the plugin. Runs after
+  # Verifies the published image really starts and loads both plugins. Runs after
   # the push, so a failure here means "pull the tag", not "the tag never landed".
   smoke-test:
     needs: build
@@ -128,12 +128,19 @@ jobs:
           docker logs opensearch-ik >&2
           exit 1
 
-      - name: Assert analysis-ik is loaded
-        run: curl -fsS 'http://localhost:9200/_cat/plugins?v' | tee /dev/stderr | grep -q analysis-ik
+      - name: Assert analysis-ik and analysis-stconvert are loaded
+        run: |
+          plugins="$(curl -fsS 'http://localhost:9200/_cat/plugins?v' | tee /dev/stderr)"
+          grep -q analysis-ik <<< "$plugins"
+          grep -q analysis-stconvert <<< "$plugins"
 
-      - name: Assert ik_smart tokenizes Chinese
+      - name: Test Chinese tokenization and traditional-to-simplified conversion
         run: |
           curl -fsS -X POST http://localhost:9200/_analyze \
             -H 'Content-Type: application/json' \
             -d '{"analyzer":"ik_smart","text":"计算机汉字输入方法"}' \
             | tee /dev/stderr | grep -q '"计算机"'
+          curl -fsS -X POST http://localhost:9200/_analyze \
+            -H 'Content-Type: application/json' \
+            -d '{"char_filter":[{"type":"stconvert","convert_type":"t2s"}],"tokenizer":"ik_smart","text":"軟件"}' \
+            | tee /dev/stderr | jq -e '[.tokens[].token] == ["软件"]'

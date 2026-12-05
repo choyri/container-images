@@ -1,8 +1,10 @@
 # opensearch-ik
 
-[OpenSearch](https://github.com/opensearch-project/OpenSearch) with the
-[INFINI analysis-ik](https://github.com/infinilabs/analysis-ik) Chinese analysis
-plugin preinstalled.
+[OpenSearch](https://github.com/opensearch-project/OpenSearch) with the INFINI
+[analysis-ik](https://github.com/infinilabs/analysis-ik) Chinese analysis and
+[analysis-stconvert](https://github.com/infinilabs/analysis-stconvert)
+traditional/simplified Chinese conversion plugins preinstalled.
+Configure `stconvert` in an analyzer to enable conversion.
 
 ## Tags
 
@@ -11,7 +13,7 @@ The workflow automatically generates these tags:
 
 | Tag | Contents |
 | --- | --- |
-| `X.Y.Z` | The matching OpenSearch and analysis-ik versions |
+| `X.Y.Z` | The matching OpenSearch, analysis-ik and analysis-stconvert versions |
 | `X.Y` | The last published patch in that minor series |
 | `X` | The last published version in that major series |
 | `latest` | The latest maintained version |
@@ -44,13 +46,16 @@ volumes:
 ```
 
 This example disables the security plugin and binds the port to localhost.
-Check plugin loading and Chinese tokenization:
+Check plugin loading, Chinese tokenization and traditional-to-simplified conversion:
 
 ```sh
-curl -fsS 'http://localhost:9200/_cat/plugins?v' | grep analysis-ik
+curl -fsS 'http://localhost:9200/_cat/plugins?v' | grep analysis
 curl -fsS -X POST http://localhost:9200/_analyze \
     -H 'Content-Type: application/json' \
     -d '{"analyzer":"ik_smart","text":"计算机汉字输入方法"}'
+curl -fsS -X POST http://localhost:9200/_analyze \
+    -H 'Content-Type: application/json' \
+    -d '{"char_filter":[{"type":"stconvert","convert_type":"t2s"}],"tokenizer":"ik_smart","text":"軟件"}'
 ```
 
 ## Building locally
@@ -67,10 +72,11 @@ docker build -t opensearch-ik:local ./opensearch-ik
 tags and updates `OPENSEARCH_VERSION` in the Dockerfile through pull requests.
 For a manual upgrade, change that argument's default value.
 
-Pull requests build both platforms without publishing. The matching plugin must
-exist at `https://get.infini.cloud/opensearch/analysis-ik/<version>`, or plugin
-installation fails. If the plugin is not available yet, leave the upgrade PR
-open and rerun CI after its release before merging.
+Pull requests build both platforms without publishing. Both plugins must match
+the OpenSearch version and exist at
+`https://get.infini.cloud/opensearch/<plugin>/<version>`, or plugin installation
+fails. If either plugin is not available yet, leave the upgrade PR open and
+rerun CI after its release before merging.
 
 Changes merged to `master` publish the image and smoke-test the resulting digest
 on both architectures. Smoke tests run after publishing, so a failure means the
